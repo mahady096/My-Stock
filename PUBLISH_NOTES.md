@@ -1,3 +1,9 @@
+StockPulse v6.4.8 — Fix "Trigger failed: Failed to fetch" on Run Full Refresh
+
+- The Run Full Refresh button now sends a simple no-cors POST to the Pipedream webhook. The old request used a JSON Content-Type, which forces a CORS preflight that Pipedream answers without CORS headers, so the browser blocked it before it was sent.
+- The response is opaque, so the app can confirm the request was sent but not the workflow result; check GitHub Actions for the run.
+- Service-worker cache v6.4.8.
+
 StockPulse v6.4.4 — Dynamic tickers, Trade History search fix, Transfer commission fix
 
 - New DSE/CSE codes saved by the scrapers now reach search, Market Watch, Scanner, Smart Signals, Advanced Charts and trade validation automatically (list refreshed from Supabase after login, cached up to 6 hours; built-in list stays as fallback).

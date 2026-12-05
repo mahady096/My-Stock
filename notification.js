@@ -804,22 +804,22 @@ async function triggerScraperDirect() {
     status.innerText = '⏳ Requesting full scraper refresh...';
 
     try {
-        // Pipedream-এ POST রিকোয়েস্ট
+        // A JSON Content-Type makes the browser send a CORS preflight (OPTIONS) first, and Pipedream
+        // answers OPTIONS itself without CORS headers, so the browser blocks the call and fetch()
+        // fails with "Failed to fetch". Send a plain "simple" POST (no custom headers) in no-cors
+        // mode instead: the request reaches Pipedream, and the response is opaque (unreadable),
+        // which is fine because we only need to fire the trigger.
         const response = await fetch(PIPEDREAM_URL, {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-                // 👆 Pipedream-এ Authorization লাগে না, কারণ URL-টি পাবলিক
-            }
-            // body পাঠানোর দরকার নেই, কারণ Pipedream কোড GitHub API-তে নিজেই কল করে
+            mode: 'no-cors',
+            cache: 'no-store'
         });
 
-        if (response.ok) {
-            status.innerText = '✅ Full refresh workflow requested. Check GitHub Actions for progress.';
+        if (response.type === 'opaque' || response.ok) {
+            status.innerText = '✅ Full refresh requested. Check GitHub Actions for progress.';
             showToast('✅ Full refresh requested. Check GitHub Actions for completion.', 'success');
         } else {
-            const errorText = await response.text();
-            throw new Error(errorText || `HTTP ${response.status}`);
+            throw new Error(`HTTP ${response.status}`);
         }
     } catch (error) {
         status.innerText = '❌ Failed: ' + error.message;
