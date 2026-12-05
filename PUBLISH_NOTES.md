@@ -1,3 +1,22 @@
+StockPulse v6.5.0 — Run Full Refresh via Supabase Edge Function (no more Pipedream)
+
+- The dashboard "Run Full Refresh" button now calls the new Supabase Edge Function supabase/functions/trigger-scraper, which verifies the Firebase login token and the admin email on the server and then starts the GitHub full-refresh workflow. The real result (started / already running / error) is shown in the app.
+- Pipedream is no longer used (Pipedream Workflows shuts down on March 31, 2027). The old public webhook URL is removed from the code.
+- A second run cannot be started while one is queued or running.
+- Setup steps: supabase/functions/trigger-scraper/README.md. The button will report an error until the function is deployed and its secrets are set.
+- Service-worker cache v6.5.0.
+
+StockPulse v6.4.10 — Honest scraper-trigger message
+
+- Run Full Refresh no longer claims success: because the request is sent in no-cors mode the HTTP status cannot be read, so the message now says the request was sent and to confirm in GitHub Actions.
+- Note: Pipedream Workflows shuts down on March 31, 2027; replace this trigger before then.
+- Service-worker cache v6.4.10.
+
+StockPulse v6.4.9 — Scraper trigger diagnostics
+
+- When Run Full Refresh fails, the message now includes the code version, the phone's online state and the Pipedream host, so a screenshot shows whether the new build is running and what failed.
+- Service-worker cache v6.4.9.
+
 StockPulse v6.4.8 — Fix "Trigger failed: Failed to fetch" on Run Full Refresh
 
 - The Run Full Refresh button now sends a simple no-cors POST to the Pipedream webhook. The old request used a JSON Content-Type, which forces a CORS preflight that Pipedream answers without CORS headers, so the browser blocked it before it was sent.

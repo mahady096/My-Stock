@@ -775,9 +775,8 @@ async function generateDailyBriefingData(userId) {
 window.generateDailyBriefingData = generateDailyBriefingData;
 console.log('✅ notification.js loaded successfully (with Daily Briefing)');
 
-// আপনার GitHub টোকেন (এটি কখনো পাবলিক রিপোতে 
-// 👇 আপনার Pipedream Webhook URL (এটি বসান)
-const PIPEDREAM_URL = 'https://eotnqiqj6b1oy78.m.pipedream.net';
+// The scraper is started through the "trigger-scraper" Supabase Edge Function (admin-verified on the server).
+const SCRAPER_TRIGGER_URL = () => `${(window.APP_CONFIG && window.APP_CONFIG.API && window.APP_CONFIG.API.SUPABASE_URL) || ''}/functions/v1/trigger-scraper`;
 
 async function triggerScraperDirect() {
     const btn = document.getElementById('btn-trigger-scraper');
@@ -804,26 +803,29 @@ async function triggerScraperDirect() {
     status.innerText = '⏳ Requesting full scraper refresh...';
 
     try {
-        // A JSON Content-Type makes the browser send a CORS preflight (OPTIONS) first, and Pipedream
-        // answers OPTIONS itself without CORS headers, so the browser blocks the call and fetch()
-        // fails with "Failed to fetch". Send a plain "simple" POST (no custom headers) in no-cors
-        // mode instead: the request reaches Pipedream, and the response is opaque (unreadable),
-        // which is fine because we only need to fire the trigger.
-        const response = await fetch(PIPEDREAM_URL, {
+        const idToken = await user.getIdToken(true);
+        const response = await fetch(SCRAPER_TRIGGER_URL(), {
             method: 'POST',
-            mode: 'no-cors',
-            cache: 'no-store'
+            headers: { 'Authorization': `Bearer ${idToken}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ workflow: 'full-refresh' })
         });
+        const result = await response.json().catch(() => ({}));
 
-        if (response.type === 'opaque' || response.ok) {
-            status.innerText = '✅ Full refresh requested. Check GitHub Actions for progress.';
-            showToast('✅ Full refresh requested. Check GitHub Actions for completion.', 'success');
+        if (response.status === 409) {
+            status.innerText = '⏳ A full refresh is already running on GitHub.';
+            showToast('⏳ A full refresh is already running. Please wait for it to finish.', 'info');
+        } else if (response.ok && result.ok) {
+            status.innerText = '✅ ' + (result.message || 'Full refresh started on GitHub.');
+            showToast('✅ Full refresh started. Check GitHub Actions for progress.', 'success');
         } else {
-            throw new Error(`HTTP ${response.status}`);
+            throw new Error(result.error || `HTTP ${response.status}`);
         }
     } catch (error) {
-        status.innerText = '❌ Failed: ' + error.message;
-        showToast('❌ Trigger failed: ' + error.message, 'error');
+        // Diagnostics: shows which build of this code ran and whether the phone reports being online.
+        const diag = `[v6.5.0, online=${typeof navigator !== 'undefined' ? navigator.onLine : '?'}, host=${(() => { try { return new URL(SCRAPER_TRIGGER_URL()).host; } catch (_) { return 'invalid-url'; } })()}]`;
+        console.error('Scraper trigger failed', diag, error);
+        status.innerText = '❌ Failed: ' + error.message + ' ' + diag;
+        showToast('❌ Trigger failed: ' + error.message + ' ' + diag, 'error');
     } finally {
         btn.disabled = false;
         btn.innerText = '🔄 Run Full Refresh';
