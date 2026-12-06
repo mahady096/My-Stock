@@ -776,7 +776,10 @@ window.generateDailyBriefingData = generateDailyBriefingData;
 console.log('✅ notification.js loaded successfully (with Daily Briefing)');
 
 // The scraper is started through the "trigger-scraper" Supabase Edge Function (admin-verified on the server).
-const SCRAPER_TRIGGER_URL = () => `${(window.APP_CONFIG && window.APP_CONFIG.API && window.APP_CONFIG.API.SUPABASE_URL) || ''}/functions/v1/trigger-scraper`;
+// Supabase fixes a function's URL name (slug) when it is created; the dashboard auto-named this one "bright-endpoint".
+// If you ever redeploy it under a different slug, change it here (see the function's Overview > Endpoint URL).
+const SCRAPER_FUNCTION_SLUG = 'bright-endpoint';
+const SCRAPER_TRIGGER_URL = () => `${(window.APP_CONFIG && window.APP_CONFIG.API && window.APP_CONFIG.API.SUPABASE_URL) || ''}/functions/v1/${SCRAPER_FUNCTION_SLUG}`;
 
 async function triggerScraperDirect() {
     const btn = document.getElementById('btn-trigger-scraper');
@@ -822,7 +825,7 @@ async function triggerScraperDirect() {
         }
     } catch (error) {
         // Diagnostics: shows which build of this code ran and whether the phone reports being online.
-        const diag = `[v6.5.0, online=${typeof navigator !== 'undefined' ? navigator.onLine : '?'}, host=${(() => { try { return new URL(SCRAPER_TRIGGER_URL()).host; } catch (_) { return 'invalid-url'; } })()}]`;
+        const diag = `[v6.5.1, online=${typeof navigator !== 'undefined' ? navigator.onLine : '?'}, host=${(() => { try { return new URL(SCRAPER_TRIGGER_URL()).host; } catch (_) { return 'invalid-url'; } })()}]`;
         console.error('Scraper trigger failed', diag, error);
         status.innerText = '❌ Failed: ' + error.message + ' ' + diag;
         showToast('❌ Trigger failed: ' + error.message + ' ' + diag, 'error');

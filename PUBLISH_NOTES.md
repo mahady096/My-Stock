@@ -1,3 +1,8 @@
+StockPulse v6.5.1 — Use the real Edge Function slug
+
+- The Run Full Refresh button now calls /functions/v1/bright-endpoint, the slug Supabase gave the deployed trigger-scraper function (slugs cannot be renamed). Change SCRAPER_FUNCTION_SLUG in notification.js if the function is redeployed under another slug.
+- Service-worker cache v6.5.1.
+
 StockPulse v6.5.0 — Run Full Refresh via Supabase Edge Function (no more Pipedream)
 
 - The dashboard "Run Full Refresh" button now calls the new Supabase Edge Function supabase/functions/trigger-scraper, which verifies the Firebase login token and the admin email on the server and then starts the GitHub full-refresh workflow. The real result (started / already running / error) is shown in the app.
